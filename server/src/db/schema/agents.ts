@@ -29,6 +29,10 @@ export const agents = pgTable('agents', {
   // + file-rank note) injected into the prompt. Default on; the global
   // REPO_INTEL_ENABLED flag is the second gate (facade degrades when off).
   repoIntel: boolean('repo_intel').notNull().default(true),
+  // Repository-relative paths of project-context documents attached to this
+  // agent. Paths only — content is read per-run from the PR's clone. Out of
+  // versioning: a change here never bumps `version` (see agents/helpers.ts).
+  contextFiles: jsonb('context_files').$type<string[]>(),
   enabled: boolean('enabled').notNull().default(true),
   version: integer('version').notNull().default(1),
   createdBy: uuid('created_by').references(() => users.id),

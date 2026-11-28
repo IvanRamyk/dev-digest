@@ -17,6 +17,10 @@ export const skills = pgTable('skills', {
   enabled: boolean('enabled').notNull().default(true),
   version: integer('version').notNull().default(1),
   evidenceFiles: jsonb('evidence_files').$type<string[]>(),
+  // Repository-relative paths of project-context documents attached to this
+  // skill. Paths only — content is read per-run from the PR's clone. Out of
+  // versioning: a change here never bumps `version`.
+  contextFiles: jsonb('context_files').$type<string[]>(),
   createdAt: now(),
 });
 

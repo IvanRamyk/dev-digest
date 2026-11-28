@@ -87,6 +87,22 @@ export function useUpdateSkill() {
   });
 }
 
+/** Replace the skill's whole set of attached project-context document paths.
+    Paths only, stored bare and resolved per-run; changing them bumps no version
+    (AC-13, enforced server-side), so it is a dedicated mutation rather than a
+    `patch` field on useUpdateSkill (which would create a new version). */
+export function useSetSkillContext() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, contextFiles }: { id: string; contextFiles: string[] }) =>
+      api.put<Skill>(`/skills/${id}`, { context_files: contextFiles }),
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: qk.skills.all });
+      qc.setQueryData(qk.skills.detail(data.id), data);
+    },
+  });
+}
+
 export function useDeleteSkill() {
   const qc = useQueryClient();
   return useMutation({

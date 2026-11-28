@@ -21,6 +21,7 @@ export interface InsertSkill {
   body: string;
   enabled: boolean;
   evidenceFiles?: string[] | null;
+  contextFiles?: string[] | null;
 }
 
 export interface UpdateSkill {
@@ -29,6 +30,9 @@ export interface UpdateSkill {
   type?: SkillType;
   body?: string;
   enabled?: boolean;
+  /** Attached project-context document paths. Set unconditionally — never bumps
+   *  the skill version (only `body` does). */
+  contextFiles?: string[] | null;
 }
 
 export class SkillsRepository {
@@ -70,6 +74,7 @@ export class SkillsRepository {
         enabled: values.enabled,
         version: 1,
         evidenceFiles: values.evidenceFiles ?? null,
+        contextFiles: values.contextFiles ?? null,
       })
       .returning();
     await this.db.insert(t.skillVersions).values({
@@ -100,6 +105,9 @@ export class SkillsRepository {
         ...(patch.type !== undefined ? { type: patch.type } : {}),
         ...(patch.body !== undefined ? { body: patch.body } : {}),
         ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+        // Attached documents are set unconditionally (never version-bumping) —
+        // only a `body` change bumps a skill's version.
+        ...(patch.contextFiles !== undefined ? { contextFiles: patch.contextFiles } : {}),
         ...(bodyChanged ? { version: nextVersion } : {}),
       })
       .where(and(eq(t.skills.workspaceId, workspaceId), eq(t.skills.id, id)))

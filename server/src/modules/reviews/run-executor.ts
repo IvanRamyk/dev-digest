@@ -1,11 +1,12 @@
 import type { Container } from '../../platform/container.js';
-import type { Intent, Provider, Review, RunTrace, UnifiedDiff } from '@devdigest/shared';
+import type { Intent, Provider, Review, RunTrace, SpecRead, UnifiedDiff } from '@devdigest/shared';
 import { reviewPullRequest, countBlockers } from '@devdigest/reviewer-core';
 import { RunLogger } from '../../platform/run-logger.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
 import { IntentService } from '../intent/service.js';
+import { ContextService } from '../context/service.js';
 import { REVIEW_STRATEGY } from './constants.js';
 import { taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
@@ -175,6 +176,11 @@ export class ReviewRunExecutor {
 
     runLog.info(`Starting review with agent "${agent.name}" (${agent.provider}/${agent.model})`);
 
+    // ProjectContext — attached docs read from the PR's clone (AC-20/21/22).
+    // Hoisted above the try so the error path can still trace what was read
+    // before a failure (AC-27/31); the assembly itself never throws.
+    let specsRead: SpecRead[] = [];
+
     try {
       // Resolve the agent's LLM provider. (container.llm throws if the provider
       // key is missing — caught below and persisted as a failed run.)
@@ -211,6 +217,14 @@ export class ReviewRunExecutor {
       // prompt to today).
       const skills = await this.buildSkillBodies(agent.id, runLog);
 
+      // Project context — read the agent's attached docs PLUS every enabled
+      // linked skill's, dedupe agent-first, truncate + token-budget. Best-
+      // effort: the assembly never throws, so a reader failure degrades to no
+      // context and never fails the run (AC-24/26). `specs` is empty when no
+      // doc is readable, so the section is omitted (AC-25).
+      const context = await this.buildProjectContext(agent, repo, runLog);
+      specsRead = context.read;
+
       // ---- Engine: assemble → single-pass → grounding -----------------------
       // The pure review pipeline lives in @devdigest/reviewer-core (shared with
       // the CI runner). The service owns only I/O: repo-intel context resolution
@@ -230,6 +244,9 @@ export class ReviewRunExecutor {
         ...(repoMap ? { repoMap } : {}),
         // L02 — linked skill bodies, same omit-when-empty contract.
         ...(skills.length ? { skills } : {}),
+        // Project context — attached docs, wrapped untrusted by the engine.
+        // Omitted when no doc was readable so the section disappears (AC-25).
+        ...(context.specs.length ? { specs: context.specs } : {}),
         // PR author's description/body — untrusted; assemblePrompt wraps +
         // truncates it. Omitted when the PR has no body.
         ...(pull.body ? { prDescription: pull.body } : {}),
@@ -313,7 +330,7 @@ export class ReviewRunExecutor {
         })),
         raw_output: outcome.raw,
         memory_pulled: [],
-        specs_read: [],
+        specs_read: specsRead,
         // Persisted log = the run's FULL event buffer (incl. shared pre-work:
         // diff load + intent), not just events recorded inside this method.
         log: runLog.logFor(runId),
@@ -344,7 +361,12 @@ export class ReviewRunExecutor {
         })
         .catch(() => undefined);
       await this.repo
-        .saveRunTrace(runId, this.traceFromBuffer(runId, pull, agent, '0/0 passed', Date.now() - start))
+        .saveRunTrace(
+          runId,
+          // The error path reports what was read BEFORE the failure (AC-27/31):
+          // whatever the assembly recorded, empty when it failed pre-assembly.
+          this.traceFromBuffer(runId, pull, agent, '0/0 passed', Date.now() - start, specsRead),
+        )
         .catch(() => undefined);
       this.container.runBus.complete(runId);
       throw err;
@@ -373,6 +395,53 @@ export class ReviewRunExecutor {
     } catch (err) {
       runLog.info(`skills: lookup failed — ${(err as Error).message}`);
       return [];
+    }
+  }
+
+  /**
+   * Assemble this run's project context from the agent's own attached documents
+   * PLUS those of every ENABLED linked skill, in agent-first order (AC-20/21).
+   *
+   * Paths are concatenated agent-first, then per enabled skill in link order;
+   * the assembly dedupes by path keeping the FIRST occurrence, so a path
+   * attached to both the agent and a skill is read once, in the agent's slot
+   * (AC-22). Each path is read from the PR's clone via `container.contextReader`,
+   * never `node:fs`. Best-effort throughout: a lookup or reader failure degrades
+   * to an empty assembly and NEVER fails the run (AC-24/26), matching the
+   * `buildSkillBodies` posture.
+   */
+  private async buildProjectContext(
+    agent: AgentRow,
+    repo: typeof schema.repos.$inferSelect,
+    runLog: RunLogger,
+  ): Promise<{ specs: string[]; read: SpecRead[] }> {
+    try {
+      return await runLog.step(
+        'Assembling project context',
+        async () => {
+          const paths: string[] = [...(agent.contextFiles ?? [])];
+          const links = await this.agents.linkedSkills(agent.id);
+          for (const link of links) {
+            if (!link.skill.enabled) continue;
+            paths.push(...(link.skill.contextFiles ?? []));
+          }
+          if (paths.length === 0) return { specs: [], read: [] };
+          const service = new ContextService(this.container);
+          const assembled = await service.assembleContext(
+            { owner: repo.owner, name: repo.name },
+            paths,
+          );
+          const readCount = assembled.read.filter((r) => r.status === 'read').length;
+          runLog.info(
+            `project context: ${readCount} document(s) read, ${assembled.read.length} considered`,
+          );
+          return assembled;
+        },
+        { kind: 'tool' },
+      );
+    } catch (err) {
+      runLog.info(`project context: assembly skipped — ${(err as Error).message}`);
+      return { specs: [], read: [] };
     }
   }
 
@@ -474,6 +543,7 @@ export class ReviewRunExecutor {
     agent: AgentRow,
     grounding: string,
     durationMs = 0,
+    specsRead: SpecRead[] = [],
   ): RunTrace {
     return {
       config: {
@@ -489,7 +559,7 @@ export class ReviewRunExecutor {
       tool_calls: [],
       raw_output: '',
       memory_pulled: [],
-      specs_read: [],
+      specs_read: specsRead,
       log: this.container.runBus.buffer(runId).map((e) => ({ t: e.t, kind: e.kind, msg: e.msg })),
     };
   }

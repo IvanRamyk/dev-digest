@@ -20,3 +20,12 @@ export const PROMPT_COLORS = {
   callers: "var(--warn)",
   user: "var(--ok)",
 } as const;
+
+/** Outcome colour for each `specs_read` row's status (read/missing/dropped).
+    The status label text carries the meaning as well, so colour is not the only
+    signal (a11y). */
+export const SPEC_STATUS_COLOR: Record<"read" | "missing" | "dropped", string> = {
+  read: "var(--ok)",
+  missing: "var(--warn)",
+  dropped: "var(--text-muted)",
+};

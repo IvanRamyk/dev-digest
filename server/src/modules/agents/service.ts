@@ -33,6 +33,7 @@ export interface CreateAgentInput {
   ci_fail_on?: CiFailOn;
   repo_intel?: boolean;
   enabled?: boolean;
+  context_files?: string[] | null;
 }
 
 export interface UpdateAgentInput {
@@ -46,6 +47,7 @@ export interface UpdateAgentInput {
   ci_fail_on?: CiFailOn;
   repo_intel?: boolean;
   enabled?: boolean;
+  context_files?: string[] | null;
 }
 
 export class AgentsService {
@@ -82,6 +84,7 @@ export class AgentsService {
       ...(input.strategy !== undefined ? { strategy: input.strategy } : {}),
       ...(input.ci_fail_on !== undefined ? { ciFailOn: input.ci_fail_on } : {}),
       ...(input.repo_intel !== undefined ? { repoIntel: input.repo_intel } : {}),
+      ...(input.context_files !== undefined ? { contextFiles: input.context_files } : {}),
       enabled: input.enabled,
       createdBy: userId ?? null,
     });
@@ -104,6 +107,7 @@ export class AgentsService {
       ...(patch.ci_fail_on !== undefined ? { ciFailOn: patch.ci_fail_on } : {}),
       ...(patch.repo_intel !== undefined ? { repoIntel: patch.repo_intel } : {}),
       ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+      ...(patch.context_files !== undefined ? { contextFiles: patch.context_files } : {}),
     });
     return row ? toAgentDto(row) : undefined;
   }

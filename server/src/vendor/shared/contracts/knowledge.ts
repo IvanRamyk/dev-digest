@@ -128,6 +128,9 @@ export const Skill = z.object({
   enabled: z.boolean(),
   version: z.number().int(),
   evidence_files: z.array(z.string()).nullish(),
+  // Repository-relative paths of attached project-context documents. Paths only;
+  // content is read per-run. Out of versioning (not in AgentVersionConfig).
+  context_files: z.array(z.string()).nullish(),
 });
 export type Skill = z.infer<typeof Skill>;
 
@@ -249,6 +252,9 @@ export const Agent = z.object({
   // Inject repo-intel context (repo skeleton + callers + rank note) into this
   // agent's review prompt. Default on; gated again by the global flag.
   repo_intel: z.boolean().default(true),
+  // Repository-relative paths of attached project-context documents. Paths only;
+  // content is read per-run. Out of versioning (not in AgentVersionConfig).
+  context_files: z.array(z.string()).nullish(),
 });
 export type Agent = z.infer<typeof Agent>;
 

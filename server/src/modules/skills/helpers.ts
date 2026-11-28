@@ -18,6 +18,8 @@ export function toDto(row: SkillRow): Skill {
     enabled: row.enabled,
     version: row.version,
     evidence_files: row.evidenceFiles ?? null,
+    // Attached project-context document paths. Out of versioning.
+    context_files: row.contextFiles ?? null,
   };
 }
 

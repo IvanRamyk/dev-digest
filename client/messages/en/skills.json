@@ -46,6 +46,7 @@
     "tabs": {
       "config": "Config",
       "preview": "Preview",
+      "context": "Context",
       "versions": "Versions"
     },
     "config": {

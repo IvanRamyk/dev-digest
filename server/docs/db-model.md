@@ -43,8 +43,18 @@ from `last_reviewed_sha` vs `head_sha` plus age. So a moved head automatically m
 
 `agents` holds provider, model, `system_prompt`, plus three behaviour switches:
 `strategy` (single-pass / map-reduce / auto), `ci_fail_on` (the gate policy that
-drives blockers), and `repo_intel` (per-agent context opt-out).
+drives blockers), and `repo_intel` (per-agent context opt-out). `context_files`
+(nullable `jsonb`, typed `string[]`) stores the repository-relative paths of
+project-context documents attached to this agent — paths only, never content.
 `agent_versions` snapshots config as jsonb, PK `(agent_id, version)`.
+
+**`context_files` is deliberately excluded from versioning.** Changing the attached
+document list does not bump `version` and is not captured in `AgentVersionConfig`
+(`vendor/shared/contracts/knowledge.ts`). This keeps the snapshot small and the
+version counter meaningful (model/prompt changes only). Migration: `0014_open_sue_storm.sql`.
+
+`skills.context_files` follows the same pattern (nullable `jsonb`, typed `string[]`,
+excluded from versioning, same migration).
 
 ### Reviews, findings, runs
 

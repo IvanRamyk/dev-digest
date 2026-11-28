@@ -4,6 +4,7 @@ import type {
   GitHubClient,
   GitClient,
   CodeIndex,
+  ContextReader,
   Embedder,
   LLMProvider,
 } from '@devdigest/shared';
@@ -29,6 +30,7 @@ import type { RepoIntel } from '../modules/repo-intel/types.js';
 import { RepoIntelService } from '../modules/repo-intel/service.js';
 import { type DepGraph, DepCruiseGraph } from '../adapters/depgraph/index.js';
 import { type Tokenizer, TiktokenTokenizer } from '../adapters/tokenizer/index.js';
+import { FsContextReader } from '../adapters/context/index.js';
 
 /**
  * DI container. One per app instance. Holds config, db, the JobRunner,
@@ -43,6 +45,8 @@ export interface ContainerOverrides {
   github?: GitHubClient;
   git?: GitClient;
   codeIndex?: CodeIndex;
+  /** Project-context markdown reader over the clone — tests inject MockContextReader. */
+  contextReader?: ContextReader;
   embedder?: Embedder;
   /** Pre-built providers by id (skip key lookup). */
   llm?: Partial<Record<'openai' | 'anthropic' | 'openrouter', LLMProvider>>;
@@ -64,6 +68,7 @@ export class Container {
   private _git?: GitClient;
   private _github?: GitHubClient;
   private _codeIndex?: CodeIndex;
+  private _contextReader?: ContextReader;
   private _embedder?: Embedder;
   private llmCache = new Map<string, LLMProvider>();
 
@@ -104,6 +109,20 @@ export class Container {
     if (this.overrides.codeIndex) return this.overrides.codeIndex;
     this._codeIndex ??= new RipgrepCodeIndex(this.git);
     return this._codeIndex;
+  }
+
+  /**
+   * Project-context markdown reader over the local clone. Constructed from the
+   * git adapter's `clonePathFor` + the configured search roots; tests inject a
+   * `MockContextReader` via `ContainerOverrides.contextReader`.
+   */
+  get contextReader(): ContextReader {
+    if (this.overrides.contextReader) return this.overrides.contextReader;
+    this._contextReader ??= new FsContextReader(
+      (repo) => this.git.clonePathFor(repo),
+      this.config.contextRoots,
+    );
+    return this._contextReader;
   }
 
   /**

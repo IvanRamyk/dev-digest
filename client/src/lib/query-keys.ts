@@ -36,6 +36,10 @@ export const qk = {
     all: ["repos"] as const,
     pulls: (repoId: string | null | undefined) => ["repos", repoId, "pulls"] as const,
     context: (repoId: string | null | undefined) => ["repos", repoId, "context"] as const,
+    // One project-context document's rendered content, keyed by repo + path.
+    // Nested under `context`, so invalidating the list also drops cached bodies.
+    contextFile: (repoId: string | null | undefined, path: string | null | undefined) =>
+      ["repos", repoId, "context", "file", path] as const,
     intel: (repoId: string | null | undefined) => ["repos", repoId, "intel"] as const,
   },
 

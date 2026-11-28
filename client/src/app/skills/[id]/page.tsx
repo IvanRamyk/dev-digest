@@ -13,7 +13,7 @@ import { useSkills, useSkill, useUpdateSkill } from "@/lib/hooks/skills";
 import { ApiError } from "@/lib/api";
 import { s } from "./styles";
 
-const VALID_TABS = ["config", "preview", "versions"];
+const VALID_TABS = ["config", "preview", "context", "versions"];
 
 export default function SkillEditorPage() {
   const params = useParams<{ id: string }>();

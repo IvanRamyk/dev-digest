@@ -4,6 +4,7 @@ import type {
   PrDetail,
   IssueMeta,
   PrReviewComment,
+  SpecFile,
 } from './contracts/platform.js';
 
 /**
@@ -244,6 +245,25 @@ export interface GitClient {
   log(repo: RepoRef, path?: string): Promise<GitCommit[]>;
   readFile(repo: RepoRef, path: string): Promise<string>;
   clonePathFor(repo: RepoRef): string;
+}
+
+// ---------- ContextReader (project-context markdown over the local clone) ----------
+/**
+ * Reads project-context markdown documents from a repository's local clone.
+ * Shaped by the two things callers need — a metadata-only listing for the
+ * Project Context page, and a single-document content read for preview and
+ * per-run assembly — NOT by the `node:fs` surface.
+ *
+ * Both methods degrade rather than throw: a missing clone or missing search
+ * root yields `[]`, and a rejected path (guard) or an unreadable file yields
+ * `null`. The path guard runs BEFORE any filesystem access on every read,
+ * because attachment paths are stored bare and replayed at run time.
+ */
+export interface ContextReader {
+  /** Every `*.md` under the configured search roots, metadata only (no content read). */
+  listMarkdown(repo: RepoRef): Promise<SpecFile[]>;
+  /** One document's UTF-8 content, or `null` when the guard rejects the path or the read fails. */
+  readFile(repo: RepoRef, path: string): Promise<string | null>;
 }
 
 // ---------- CodeIndex (ripgrep + tree-sitter) ----------

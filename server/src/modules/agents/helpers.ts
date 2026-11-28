@@ -23,6 +23,9 @@ export function toAgentDto(row: AgentRow): Agent {
     strategy: row.strategy as ReviewStrategy,
     ci_fail_on: row.ciFailOn as CiFailOn,
     repo_intel: row.repoIntel,
+    // Attached project-context document paths. Out of versioning: a change here
+    // never bumps `version` and is absent from AgentVersionConfig (AC-13).
+    context_files: row.contextFiles ?? null,
   };
 }
 

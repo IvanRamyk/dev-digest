@@ -34,6 +34,9 @@ const EnvSchema = z.object({
   API_PORT: z.coerce.number().int().default(3001),
   WEB_PORT: z.coerce.number().int().default(3000),
   DEVDIGEST_CLONE_DIR: z.string().optional(),
+  // Comma-separated repository-relative directories the project-context reader
+  // scans for `*.md`. Default `specs/,docs/,insights/` when unset/empty.
+  DEVDIGEST_CONTEXT_ROOTS: z.string().optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   // `.env` (and .env.example) ship `LOG_LEVEL=` empty; an empty string is not a
   // valid enum member, so coerce '' → undefined to fall through to the default.
@@ -49,6 +52,12 @@ export type AppConfig = {
   webPort: number;
   /** Absolute path where repos are cloned (~/.devdigest/workspace by default). */
   cloneDir: string;
+  /**
+   * Repository-relative directories the project-context reader scans for `*.md`.
+   * From `DEVDIGEST_CONTEXT_ROOTS` (comma-split, trimmed, empties dropped);
+   * defaults to `['specs/', 'docs/', 'insights/']`.
+   */
+  contextRoots: string[];
   /** Absolute path to the writable secrets store (BYO keys from the UI). */
   secretsPath: string;
   nodeEnv: 'development' | 'test' | 'production';
@@ -72,16 +81,25 @@ export type AppConfig = {
   blastSummaryEnabled: boolean;
 };
 
+/** Search roots used when DEVDIGEST_CONTEXT_ROOTS is unset or resolves to empty. */
+const DEFAULT_CONTEXT_ROOTS = ['specs/', 'docs/', 'insights/'];
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = EnvSchema.parse(env);
   const cloneDirRaw =
     parsed.DEVDIGEST_CLONE_DIR ?? join(homedir(), '.devdigest', 'workspace');
   const cloneDir = isAbsolute(cloneDirRaw) ? cloneDirRaw : resolve(process.cwd(), cloneDirRaw);
+  const contextRootsParsed = (parsed.DEVDIGEST_CONTEXT_ROOTS ?? '')
+    .split(',')
+    .map((r) => r.trim())
+    .filter((r) => r.length > 0);
+  const contextRoots = contextRootsParsed.length > 0 ? contextRootsParsed : DEFAULT_CONTEXT_ROOTS;
   return {
     databaseUrl: parsed.DATABASE_URL,
     apiPort: parsed.API_PORT,
     webPort: parsed.WEB_PORT,
     cloneDir,
+    contextRoots,
     secretsPath: join(homedir(), '.devdigest', 'secrets.json'),
     nodeEnv: parsed.NODE_ENV,
     logLevel: parsed.LOG_LEVEL ?? (parsed.NODE_ENV === 'test' ? 'silent' : 'info'),

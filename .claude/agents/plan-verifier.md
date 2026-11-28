@@ -92,5 +92,6 @@ You MAY run the plan's named commands to confirm a "green" claim. A command you 
    and say it is unverifiable — do not "improve" it.
 4. **Read-only.** You confirm; you never fix.
 5. **Report an un-run command as not-verified**, never as met.
-6. **No architecture or security verdict** — those are `architecture-reviewer` and a security
-   agent. Note such observations only if they block a plan item, and say which item.
+6. **No architecture or security verdict** — those are `architecture-reviewer` and
+   `security-reviewer`, running beside you. Note such observations only if they block a plan
+   item, and say which item.

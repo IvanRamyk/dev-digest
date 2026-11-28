@@ -1,0 +1,13 @@
+{
+  "name": "Project Context page is reachable from the WORKSPACE nav and lists documents by root",
+  "description": "Confirms AC-9 (a Project Context entry in the WORKSPACE nav group) and AC-6/AC-8 (the page lists the reader's documents, each labelled with its search root; the empty state renders when the reader returns none). Loads /context directly (the route is repo-agnostic; ContextView falls through useActiveRepo() to the seeded acme/payments-api) and confirms the page heading + subtitle render, then the document list OR the empty state. Read-only: the page only reads GET /repos/:id/context, which returns the markdown found under the configured roots in the repo's clone — or [] (AC-4) when the hermetic stack seeds the repo row without cloning it to disk, in which case the 'No spec files yet' empty state renders (AC-8). Assumes a freshly-seeded DB (see e2e/README.md).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/context"], "label": "load the Project Context page directly" },
+    { "cmd": ["wait", "--url", "/context"], "label": "context route reached" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "context list fetch settles" },
+    { "cmd": ["wait", "--text", "Project Context"], "label": "the page heading renders (also proves the nav label AC-9)" },
+    { "cmd": ["find", "text", "Project Context", "click"], "label": "the WORKSPACE nav entry is present and clickable (AC-9)" },
+    { "cmd": ["wait", "--url", "/context"], "label": "the nav entry routes to /context" },
+    { "cmd": ["wait", "--fn", "document.body.innerText.includes('Documents') || document.body.innerText.includes('No spec files yet')"], "label": "the document list (AC-6) or its empty state (AC-8) renders" }
+  ]
+}

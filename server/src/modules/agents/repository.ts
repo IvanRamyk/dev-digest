@@ -26,6 +26,7 @@ export interface InsertAgent {
   ciFailOn?: CiFailOn;
   repoIntel?: boolean;
   enabled?: boolean;
+  contextFiles?: string[] | null;
   createdBy?: string | null;
 }
 
@@ -40,6 +41,9 @@ export interface UpdateAgent {
   ciFailOn?: CiFailOn;
   repoIntel?: boolean;
   enabled?: boolean;
+  /** Attached project-context document paths. OUT of versioning — set outside
+   *  the `configChanged` gate so it never bumps `version` (AC-13). */
+  contextFiles?: string[] | null;
 }
 
 /** A skill linked to an agent (with its order), joined from agent_skills. */
@@ -96,6 +100,7 @@ export class AgentsRepository {
         ...(values.strategy !== undefined ? { strategy: values.strategy } : {}),
         ...(values.ciFailOn !== undefined ? { ciFailOn: values.ciFailOn } : {}),
         ...(values.repoIntel !== undefined ? { repoIntel: values.repoIntel } : {}),
+        ...(values.contextFiles !== undefined ? { contextFiles: values.contextFiles } : {}),
         enabled: values.enabled ?? true,
         version: INITIAL_AGENT_VERSION,
         createdBy: values.createdBy ?? null,
@@ -136,6 +141,10 @@ export class AgentsRepository {
         ...(patch.ciFailOn !== undefined ? { ciFailOn: patch.ciFailOn } : {}),
         ...(patch.repoIntel !== undefined ? { repoIntel: patch.repoIntel } : {}),
         ...(patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+        // Attached documents are set OUTSIDE the `configChanged` gate: they are
+        // absent from `isConfigChange`/`ConfigChangePatch`, so a context_files-only
+        // edit leaves `version` untouched and writes no agent_versions row (AC-13).
+        ...(patch.contextFiles !== undefined ? { contextFiles: patch.contextFiles } : {}),
         ...(configChanged ? { version: nextVersion } : {}),
       })
       .where(and(eq(t.agents.workspaceId, workspaceId), eq(t.agents.id, id)))

@@ -1,0 +1,13 @@
+{
+  "name": "Selecting a document on the Project Context page renders its markdown",
+  "description": "Confirms AC-7/AC-15 (selecting a document renders that document's markdown content) on the Project Context page. Opens /context, clicks the first document in the list, and asserts the preview pane renders the document's rendered markdown (the ContextView Markdown primitive, GET /repos/:id/context/file?path=). NOTE — DATA DEPENDENCY: the document list is populated by GET /repos/:id/context, which reads the markdown found under the configured roots in the repo's ON-DISK clone. The hermetic stack (scripts/e2e.sh) seeds the repo row but does NOT git-clone it, so the list is empty ([], AC-4) and this preview cannot be exercised there yet — the page shows the 'No spec files yet' empty state instead (covered by 10-context-page.flow.json). Authoring it here per the plan (§5 step 14); it will pass once the hermetic stack clones a repo with markdown under specs/ | docs/ | insights/. Read-only (no model call). Assumes a freshly-seeded DB (see e2e/README.md).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/context"], "label": "load the Project Context page" },
+    { "cmd": ["wait", "--url", "/context"], "label": "context route reached" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "context list fetch settles" },
+    { "cmd": ["wait", "--text", "Documents"], "label": "the document list rendered (requires a cloned repo with markdown)" },
+    { "cmd": ["find", "role", "button", "click", "--name", "README.md"], "label": "select a document from the list" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "the document content fetch settles" },
+    { "cmd": ["wait", "--fn", "!!document.querySelector('.markdown-body, [data-markdown], article') || document.body.innerText.includes('#')"], "label": "the preview pane renders the document's markdown (AC-7/AC-15)" }
+  ]
+}
