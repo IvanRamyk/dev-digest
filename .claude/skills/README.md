@@ -20,6 +20,8 @@ Reusable AI skills that provide specialized knowledge and workflows. Canonical l
 | [mermaid-diagram](mermaid-diagram/SKILL.md) | Shared | Mermaid diagrams in markdown (flowcharts, sequence, ERD, …) |
 | [pr-self-review](pr-self-review/SKILL.md) | Shared | Pre-PR gate — routes the audit skills at the diff, normalizes to `CRITICAL`/`WARNING`/`SUGGESTION`, denies push on a verified CRITICAL |
 | [engineering-insights](engineering-insights/SKILL.md) | Shared | Append-only per-package `INSIGHTS.md` — non-obvious learnings, dedup, promotion to `CLAUDE.md` |
+| [spec-creator](spec-creator/SKILL.md) | Shared | Feature specs in `specs/` — EARS acceptance criteria bound to test lanes, design analysis for uncovered states and UX gaps, interview before writing |
+| [sdd](sdd/SKILL.md) | Shared | `/sdd` — drives the whole pipeline: spec → plan → build → parallel review → remediation rounds → docs. Gates on the spec and the plan, autonomous after |
 
 ## What Are Skills?
 

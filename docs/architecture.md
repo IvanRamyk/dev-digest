@@ -51,10 +51,25 @@ GET /repos/:id/pulls
   └─ Octokit list → upsert pull_requests (idempotent on repo_id + number)
      Serves persisted rows when no token is configured — never fails the read.
 
+GET /repos/:id/context
+  └─ ContextService.list() → ContextReader.listMarkdown()
+       walks DEVDIGEST_CONTEXT_ROOTS inside the repo clone
+       returns SpecFile[] (metadata only: path, size, updated_at — no content read)
+       degrades to [] when the clone or a root dir is absent
+
+GET /repos/:id/context/file?path=
+  └─ ContextService.readOne() → ContextReader.readFile()
+       path guard runs BEFORE any filesystem access (path-traversal defence)
+       returns { path, content } or 404 when the guard rejects the path
+
 POST /pulls/:id/review {agentId | all:true}
   ├─ create agent_runs rows (status='running') and return runIds IMMEDIATELY
   ├─ background: reviewPullRequest() from reviewer-core
-  │    assemble prompt → single-pass or map-reduce → reduce → grounding gate
+  │    ├─ assemble project context: agent.contextFiles + linked skill contextFiles
+  │    │    dedupe agent-first → truncate to 64 kB/doc → token-budget (20 k tokens)
+  │    │    recorded as SpecRead[] in specs_read on the run trace
+  │    ├─ assemble prompt → single-pass or map-reduce → reduce → grounding gate
+  │    └─ specs_read entries carry { path, tokens, status: 'read'|'missing'|'dropped' }
   ├─ persist reviews + surviving findings, mark pull.lastReviewedSha
   └─ stream progress over SSE: GET /runs/:id/events
        on completion the whole log is written as ONE run_traces document

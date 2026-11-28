@@ -34,6 +34,8 @@ const CreateSkillBody = z.object({
   body: z.string().min(1),
   enabled: z.boolean().optional(),
   evidence_files: z.array(z.string()).nullish(),
+  // Attached project-context document paths (paths only). Out of versioning.
+  context_files: z.array(z.string()).nullish(),
 });
 
 const UpdateSkillBody = z.object({
@@ -42,6 +44,9 @@ const UpdateSkillBody = z.object({
   type: SkillType.optional(),
   body: z.string().optional(),
   enabled: z.boolean().optional(),
+  // Attach/reorder attached documents — the full ordered array. Setting this
+  // leaves the skill's version unchanged (only `body` bumps a skill version).
+  context_files: z.array(z.string()).nullish(),
 });
 
 /** JSON transport (not multipart): the client base64-encodes the file body. */
@@ -94,6 +99,7 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
         ...(body.type !== undefined ? { type: body.type } : {}),
         ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
         evidenceFiles: body.evidence_files ?? null,
+        ...(body.context_files !== undefined ? { contextFiles: body.context_files } : {}),
       });
       reply.status(201);
       return skill;
@@ -105,7 +111,11 @@ export default async function skillsRoutes(appBase: FastifyInstance) {
     { schema: { params: IdParams, body: UpdateSkillBody } },
     async (req) => {
       const { workspaceId } = await getContext(app.container, req);
-      const skill = await service.update(workspaceId, req.params.id, req.body);
+      const { context_files, ...rest } = req.body;
+      const skill = await service.update(workspaceId, req.params.id, {
+        ...rest,
+        ...(context_files !== undefined ? { contextFiles: context_files } : {}),
+      });
       if (!skill) throw new NotFoundError('Skill not found');
       return skill;
     },

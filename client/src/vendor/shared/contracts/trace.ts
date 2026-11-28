@@ -60,6 +60,18 @@ export const MemoryPulled = z.object({
 });
 export type MemoryPulled = z.infer<typeof MemoryPulled>;
 
+/** One project-context document considered for a run:
+ *  - read:    content was read and placed in the `## Project context` block
+ *  - missing: the attached path could not be read at run time
+ *  - dropped: excluded to keep the assembled context within the token budget
+ *  `tokens` is the estimated token count (chars/4, rounded up). */
+export const SpecRead = z.object({
+  path: z.string(),
+  tokens: z.number().int(),
+  status: z.enum(['read', 'missing', 'dropped']),
+});
+export type SpecRead = z.infer<typeof SpecRead>;
+
 export const RunStats = z.object({
   duration_ms: z.number().int(),
   tokens_in: z.number().int(),
@@ -86,7 +98,7 @@ export const RunTrace = z.object({
   tool_calls: z.array(ToolCall),
   raw_output: z.string(),
   memory_pulled: z.array(MemoryPulled),
-  specs_read: z.array(z.string()),
+  specs_read: z.array(SpecRead),
   log: z.array(RunLogLine),
 });
 export type RunTrace = z.infer<typeof RunTrace>;

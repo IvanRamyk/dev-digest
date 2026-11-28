@@ -8,9 +8,41 @@
   "indexStatus": "Index status: {status}",
   "loadError": "Couldn’t load specs",
   "kb": "{kb}kb",
+  "crumbWorkspace": "Workspace",
+  "subtitle": "Markdown documents found in {repo}'s clone — the grounding agents read.",
+  "repoFallback": "the active repository",
+  "listTitle": "Documents",
+  "docCount": "{count, plural, one {# document} other {# documents}}",
+  "selectPrompt": {
+    "title": "Select a document",
+    "body": "Pick a document on the left to preview its rendered markdown."
+  },
+  "fileLoadError": "Couldn’t load this document.",
   "empty": {
     "title": "No spec files yet",
     "body": "Drop your PRDs, tech specs, and acceptance criteria under .devdigest/specs/. Every agent and the PR brief read them as grounding context."
+  },
+  "attach": {
+    "title": "Project context",
+    "hint": "Attach documents from {repo}'s clone as grounding for this reviewer's runs. Order is the order they appear in the prompt. Attaching stores the path only — content is read per run.",
+    "attachedCount": "{count} attached",
+    "filterPlaceholder": "Filter by path…",
+    "tokenTotal": "~{count} tokens attached",
+    "tokenEst": "~{count} tokens",
+    "overBudget": "over budget",
+    "noActiveRepo": {
+      "title": "No repository selected",
+      "body": "Pick or add a repository to browse its documents."
+    },
+    "empty": {
+      "title": "No documents found",
+      "body": "No markdown documents were found under the search roots in this repository's clone."
+    },
+    "noMatch": "No documents match “{query}”.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "preview": "Preview",
+    "loadError": "Couldn’t load documents."
   },
   "mode": {
     "preview": "preview",

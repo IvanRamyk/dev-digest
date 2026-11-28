@@ -64,7 +64,7 @@ _None yet._
 
 <!-- version constraints and quirks of deps and the toolchain -->
 
-- 2026-08-11 — passing a Zod contract that has `.default()` fields as the
+- 2026-08-29 — `vi.spyOn(fsPromisesNamespace, 'readFile')` throws `TypeError: Cannot redefine property: readFile` under vitest 2.x here — `node:fs/promises` exports are non-configurable ESM bindings, and even when the spy installs it does NOT intercept a module that did `import { readFile as x } from 'node:fs/promises'` (the callee already captured its own binding). So "assert listing reads no file content" cannot be proved by spying the fs namespace → assert the OBSERVABLE instead (the returned `SpecFile[]` carries no `content`), and prove the pre-fs path guard separately as a pure-function unit test rather than by spying the read (`server/test/context-reader.test.ts` — the metadata-only and guard tests)
   `schema` of `llm.completeStructured({ schema })` (e.g. `Intent` with
   `confidence`/`sources`/`missing_context` defaults) does two non-obvious things:
   (a) `T` infers to the schema's INPUT type, where the defaulted fields are

@@ -91,6 +91,22 @@ export function useProviderModels(provider: Provider | null | undefined) {
   });
 }
 
+/** Replace the agent's whole ordered set of attached project-context document
+    paths. Order IS the array order (AC-12). The path list is stored bare and
+    resolved per-run; changing it bumps no version (AC-13, enforced server-side),
+    so this is its own mutation rather than a `patch` field on useUpdateAgent. */
+export function useSetAgentContext() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, contextFiles }: { id: string; contextFiles: string[] }) =>
+      api.put<Agent>(`/agents/${id}`, { context_files: contextFiles }),
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: qk.agents.all });
+      qc.setQueryData(qk.agents.detail(data.id), data);
+    },
+  });
+}
+
 /** Linked skills for an agent, in prompt order. */
 export function useAgentSkills(id: string | null | undefined) {
   return useQuery({

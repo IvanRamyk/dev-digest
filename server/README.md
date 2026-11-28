@@ -77,6 +77,7 @@ flowchart TB
   end
   subgraph Intel["Repo intelligence"]
     repoIntel["repo-intel<br/>/repos/:id/index-state · /resync"]
+    context["context<br/>/repos/:id/context · /repos/:id/context/file?path="]
   end
   subgraph Platform["Platform"]
     settings["settings<br/>/settings · /providers"]
@@ -98,6 +99,7 @@ flowchart TB
 | `EMBEDDINGS_ENABLED` | `false` | memory/RAG embeddings (OpenAI); off → **zero** OpenAI calls |
 | `REPO_INTEL_ENABLED` | `true` | repo skeleton + callers in the prompt; `false` → ripgrep-only |
 | `DEVDIGEST_CLONE_DIR` | `./clones` | imported-repo checkouts (git-ignored) |
+| `DEVDIGEST_CONTEXT_ROOTS` | `specs/,docs/,insights/` | comma-separated repo-relative directories the project-context reader scans for `*.md`; trailing slashes are stripped |
 | `LOG_LEVEL` | `info` (`silent` in test) | pino level |
 | `NODE_ENV` | `development` | `test` → silent logs + global rate-limit disabled |
 

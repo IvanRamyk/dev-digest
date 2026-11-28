@@ -133,6 +133,18 @@ export function useContextFiles(repoId: string | null | undefined) {
   });
 }
 
+/** One document's rendered content. The list endpoint is metadata-only (perf),
+    so a preview lazily fetches the body via GET /repos/:id/context/file?path=.
+    Only runs once a document is selected. */
+export function useContextFile(repoId: string | null | undefined, path: string | null | undefined) {
+  return useQuery({
+    queryKey: qk.repos.contextFile(repoId, path),
+    queryFn: () =>
+      api.get<SpecFile>(`/repos/${repoId}/context/file?path=${encodeURIComponent(path!)}`),
+    enabled: !!repoId && !!path,
+  });
+}
+
 export function useReindexContext() {
   const qc = useQueryClient();
   return useMutation({

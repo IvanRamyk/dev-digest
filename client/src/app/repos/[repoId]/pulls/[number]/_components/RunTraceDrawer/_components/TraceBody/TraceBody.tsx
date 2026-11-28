@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@devdigest/ui";
 import type { RunTrace, FindingRecord } from "@devdigest/shared";
 import { formatCost } from "@/lib/domain/cost";
-import { PROMPT_COLORS } from "../../constants";
+import { PROMPT_COLORS, SPEC_STATUS_COLOR } from "../../constants";
 import { formatSeconds, formatTokens } from "../../helpers";
 import { s } from "../../styles";
 import { TraceSection } from "../TraceSection";
@@ -41,10 +41,16 @@ export function TraceBody({ trace, findings }: { trace: RunTrace; findings: Find
               {trace.specs_read.length === 0 ? (
                 <span style={s.specsNone}>{t("trace.config.none")}</span>
               ) : (
-                trace.specs_read.map((sp, i) => (
-                  <span key={i} className="mono" style={s.spec}>
-                    {sp}
-                  </span>
+                trace.specs_read.map((sp) => (
+                  <div key={sp.path} style={s.specRow}>
+                    <span className="mono" style={s.specPath}>
+                      {sp.path}
+                    </span>
+                    <span style={s.specTokens}>{t("trace.config.specTokens", { count: sp.tokens })}</span>
+                    <span style={s.specStatus(SPEC_STATUS_COLOR[sp.status])}>
+                      {t(`trace.config.specStatus.${sp.status}`)}
+                    </span>
+                  </div>
                 ))
               )}
             </div>

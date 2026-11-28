@@ -1,0 +1,17 @@
+{
+  "name": "Run trace shows the Specs read row and the Project-context prompt block",
+  "description": "Confirms AC-32 (the 'Specs read' configuration row lists the documents read for the run) and AC-33 (the Prompt-assembly block labelled 'Project context — attached specs (untrusted)' shows the verbatim text the run sent). From PR #482, opens the Agent runs tab, opens a completed run's trace via 'View trace', switches to the Trace tab, and asserts the 'Specs read' row and the 'Project context — attached specs (untrusted)' prompt block. NOTE — DATA DEPENDENCY: this flow needs a seeded run_traces row whose specs_read is non-empty and whose prompt_assembly.specs is set. The current demo seed (server/src/db/seed.ts) inserts one review with NO agent_runs row and NO run_traces document, so there is no trace to open on the hermetic stack yet. Authoring it here per the plan (§5 step 14); it will pass once the seed provides a completed run with an assembled project context. Read-only otherwise (no model call). Assumes a freshly-seeded DB (see e2e/README.md).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/"], "label": "load the app root" },
+    { "cmd": ["wait", "--url", "/pulls"], "label": "land on the PR list" },
+    { "cmd": ["find", "text", "Add rate limiting to public API endpoints", "click"], "label": "open the PR row" },
+    { "cmd": ["wait", "--url", "/pulls/482"], "label": "navigate to the PR detail route" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "PR detail data settles" },
+    { "cmd": ["find", "role", "button", "click", "--name", "Agent runs"], "label": "switch to the Agent runs tab" },
+    { "cmd": ["wait", "--url", "tab=findings"], "label": "findings tab is active in the URL" },
+    { "cmd": ["find", "role", "button", "click", "--name", "View trace"], "label": "open the run trace drawer for the completed run" },
+    { "cmd": ["wait", "--text", "Specs read"], "label": "the Specs read configuration row is present (AC-32)" },
+    { "cmd": ["find", "text", "Prompt assembly", "click"], "label": "expand the Prompt assembly section" },
+    { "cmd": ["wait", "--text", "Project context — attached specs (untrusted)"], "label": "the project-context prompt block label is shown verbatim (AC-33)" }
+  ]
+}

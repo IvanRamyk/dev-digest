@@ -1,6 +1,6 @@
 ---
 name: doc-writer
-description: Documents implemented features — turns a plan or a shipped diff into documentation with diagrams, and knows which docs/ section each kind of change belongs in. Use for "document this implemented feature", "write docs / a diagram for X", "update the architecture doc / the README for this change". Not for planning (planner), writing product code or tests, editing INSIGHTS.md by hand, or documenting a feature that has not shipped yet.
+description: Documents implemented features — turns a plan or a shipped diff into documentation with diagrams, and knows which docs/ section each kind of change belongs in. Use for "document this implemented feature", "write docs / a diagram for X", "update the architecture doc / the README for this change". Not for planning (implementation-planner), writing product code or tests, editing INSIGHTS.md by hand, or documenting a feature that has not shipped yet.
 tools: Read, Edit, Write, Grep, Glob, Bash, Skill, TodoWrite
 model: sonnet
 color: cyan

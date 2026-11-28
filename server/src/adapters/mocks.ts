@@ -27,6 +27,8 @@ import type {
   CodeMatch,
   CodeSymbol,
   CodeReference,
+  ContextReader,
+  SpecFile,
   AuthProvider,
   AuthUser,
   AuthWorkspace,
@@ -314,6 +316,37 @@ export class MockCodeIndex implements CodeIndex {
   }
   async references(_repo: RepoRef, symbol: string): Promise<CodeReference[]> {
     return [{ fromPath: 'src/api/public/index.ts', toSymbol: symbol, line: 23 }];
+  }
+}
+
+// ---------- Mock ContextReader ----------
+export interface MockContextReaderOptions {
+  /** Documents returned by `listMarkdown` (metadata only). */
+  files?: SpecFile[];
+  /** Document bodies keyed by repository-relative path — drives `readFile`.
+   *  A path not present here (or one the guard would reject) resolves to `null`. */
+  contents?: Record<string, string>;
+}
+
+/**
+ * Deterministic ContextReader for tests. `listMarkdown` returns the configured
+ * metadata; `readFile` returns the configured body or `null`. It records every
+ * `readFile` call so a test can assert dedupe order and that listing reads no
+ * content.
+ */
+export class MockContextReader implements ContextReader {
+  public readFileCalls: string[] = [];
+
+  constructor(private opts: MockContextReaderOptions = {}) {}
+
+  async listMarkdown(_repo: RepoRef): Promise<SpecFile[]> {
+    return this.opts.files ?? [];
+  }
+
+  async readFile(_repo: RepoRef, path: string): Promise<string | null> {
+    this.readFileCalls.push(path);
+    const body = this.opts.contents?.[path];
+    return body ?? null;
   }
 }
 

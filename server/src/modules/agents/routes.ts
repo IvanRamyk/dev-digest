@@ -41,6 +41,8 @@ const CreateAgentBody = z.object({
   ci_fail_on: CiFailOn.optional(),
   repo_intel: z.boolean().optional(),
   enabled: z.boolean().optional(),
+  // Attached project-context document paths (paths only). Out of versioning.
+  context_files: z.array(z.string()).nullish(),
 });
 
 const UpdateAgentBody = z.object({
@@ -54,6 +56,9 @@ const UpdateAgentBody = z.object({
   ci_fail_on: CiFailOn.optional(),
   repo_intel: z.boolean().optional(),
   enabled: z.boolean().optional(),
+  // Attach/reorder attached documents — the full ordered array (AC-12). Setting
+  // this leaves the agent's version unchanged (AC-13).
+  context_files: z.array(z.string()).nullish(),
 });
 
 /** Either set the whole ordered set (`skill_ids`) or link one (`skill_id`). */
@@ -99,6 +104,7 @@ export default async function agentsRoutes(appBase: FastifyInstance) {
         ...(body.ci_fail_on !== undefined ? { ci_fail_on: body.ci_fail_on } : {}),
         ...(body.repo_intel !== undefined ? { repo_intel: body.repo_intel } : {}),
         ...(body.enabled !== undefined ? { enabled: body.enabled } : {}),
+        ...(body.context_files !== undefined ? { context_files: body.context_files } : {}),
       },
       userId,
     );

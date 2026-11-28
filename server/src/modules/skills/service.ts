@@ -25,6 +25,7 @@ export interface CreateSkillInput {
   body: string;
   enabled?: boolean;
   evidenceFiles?: string[] | null;
+  contextFiles?: string[] | null;
 }
 
 export interface UpdateSkillInput {
@@ -33,6 +34,7 @@ export interface UpdateSkillInput {
   type?: SkillType;
   body?: string;
   enabled?: boolean;
+  contextFiles?: string[] | null;
 }
 
 /** The public shape of a `skill_versions` row (no shared zod contract needed —
@@ -85,6 +87,7 @@ export class SkillsService {
       body: input.body,
       enabled: input.enabled ?? true,
       evidenceFiles: input.evidenceFiles ?? null,
+      contextFiles: input.contextFiles ?? null,
     });
     return toDto(row);
   }

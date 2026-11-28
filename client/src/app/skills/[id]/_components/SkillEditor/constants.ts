@@ -10,5 +10,6 @@ export interface EditorTab {
 export const TABS: readonly EditorTab[] = [
   { key: "config", labelKey: "editor.tabs.config", icon: "Settings" },
   { key: "preview", labelKey: "editor.tabs.preview", icon: "Eye" },
+  { key: "context", labelKey: "editor.tabs.context", icon: "FileText" },
   { key: "versions", labelKey: "editor.tabs.versions", icon: "History" },
 ];
